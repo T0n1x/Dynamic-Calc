@@ -1190,6 +1190,8 @@ $(document).ready(function() {
    params = new URLSearchParams(window.location.search)
     SOURCES = {
    "boundlessblack2": "Boundless Black 2",
+   "boundlessblack2normal": "Boundless Black 2 Normal",
+   "boundlessblack2easy": "Boundless Black 2 Easy",
    "9aa37533b7c000992d92": "Blaze Black/Volt White",
    "04770c9a89687b02a9f5": "Blaze Black 2/Volt White 2 Original",
    "945a33720dbd6bc04488": "Blaze Black 2/Volt White 2 Redux 1.4",
