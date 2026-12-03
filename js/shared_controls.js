@@ -516,7 +516,7 @@ function smogonAnalysis(pokemonName) {
 function refresh_next_in() {
 	var next_poks = get_next_in()
 
-	if (damageGen < 7 && !TITLE.includes("Lumi") && damageGen != 1) {
+	if (damageGen < 7 && !TITLE.includes("Lumi") && !TITLE.includes("Boundless Black 2") && damageGen != 1) {
         $("#p2 .evs, #p2 .ev-label").hide()
 
     }
