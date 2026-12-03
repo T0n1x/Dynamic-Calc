@@ -843,6 +843,17 @@ function loadDataSource(data) {
     }
 
 
+    // Save-reader tables of the rom (species/moves/items/abilities by in-game ID, growth rates, forms)
+    if (data["includes"] && mechanics != "hge") {
+        var inc = data["includes"]
+        if (inc["poks"]) sav_pok_names = inc["poks"]
+        if (inc["moves"]) sav_move_names = inc["moves"]
+        if (inc["items"]) sav_item_names = inc["items"]
+        if (inc["growths"]) sav_pok_growths = inc["growths"]
+        if (inc["abilities"]) sav_abilities = inc["abilities"]
+        if (inc["forms"]) mon_forms = inc["forms"]
+    }
+
     if (TITLE == 'Ancestral X') {
         npoint_data["order"] = ax_order
     }

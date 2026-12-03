@@ -349,7 +349,7 @@ function parsePKM(chunk, is_party=false, offset=0) {
 
     if (mon_name in mon_forms) {
         var form_index = (decryptedData[move_data_offset + 12] >> 3 & 0x1F) - 1 
-        if (form_index >= 0 ) {
+        if (form_index >= 0 && mon_forms[mon_name][form_index]) {
            mon_name += `-${mon_forms[mon_name][form_index]}` 
         } 
     }
