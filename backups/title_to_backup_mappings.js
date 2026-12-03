@@ -1,4 +1,5 @@
 backupFiles = {
+	"Boundless Black 2": "boundlessblack2"
 	"Blaze Black/Volt White": "bb",
 	"Blaze Black 2/Volt White 2 Original": "bb2",
 	"Blaze Black 2/Volt White 2 Redux 1.4": "bb2redux1-4",
