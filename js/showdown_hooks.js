@@ -1013,6 +1013,27 @@ function loadDataSource(data) {
         }
     }
 
+    // rom-defined formes (megas, regional forms...) and items that the calc does not know
+    if (data["custom_formes"]) {
+        for (let base in data["custom_formes"]) {
+            if (!pokedex[base]) continue
+            let others = pokedex[base].otherFormes ? pokedex[base].otherFormes.slice() : []
+            for (let f of data["custom_formes"][base]) {
+                if (!pokedex[f]) continue
+                if (!others.includes(f)) others.push(f)
+                if (!pokedex[f].baseSpecies) pokedex[f].baseSpecies = base
+            }
+            if (others.length) pokedex[base].otherFormes = others
+        }
+    }
+    if (data["custom_items"] && typeof items != "undefined") {
+        let newItems = data["custom_items"].filter(it => !items.includes(it))
+        if (newItems.length) {
+            items = items.concat(newItems)
+            $("select.item").append(getSelectOptions(newItems, true))
+        }
+    }
+
     if (TITLE.includes("Sterling")) {
         delete moves.Barrage["multihit"]
         delete MOVES_BY_ID[g].barrage["multihit"]

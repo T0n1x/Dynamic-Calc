@@ -989,9 +989,11 @@ $(".forme").change(function () {
 	var chosenSet = pokemonSets && pokemonSets[setName];
 	var greninjaSet = $(this).val().indexOf("Greninja") !== -1;
 	var isAltForme = $(this).val() !== pokemonName;
-	if (chosenSet) {
+	// a mega (or rom "G" mega) takes the ability of its forme, not the one of the set
+	var isMegaForme = isAltForme && /-Mega|-Gmax/.test($(this).val()) && altForme.abilities;
+	if (chosenSet && !isMegaForme) {
 		container.find(".ability").val(chosenSet.ability);
-	} else if (isAltForme && abilities.indexOf(altForme.abilities[0]) !== -1 && !greninjaSet) {
+	} else if (isAltForme && altForme.abilities && abilities.indexOf(altForme.abilities[0]) !== -1 && !greninjaSet) {
 		container.find(".ability").val(altForme.abilities[0]);
 	} else if (greninjaSet) {
 		$(this).parent().find(".ability");
@@ -1433,6 +1435,10 @@ $(".gen").change(function () {
 	typeChart = calc.TYPE_CHART[gen];
 	
 	items = calc.ITEMS[gen];
+	// rom-specific items (e.g. Boundless Black 2 megastones) from the loaded data
+	if (typeof npoint_data != "undefined" && npoint_data && npoint_data.custom_items) {
+		items = items.concat(npoint_data.custom_items.filter(function (it) { return items.indexOf(it) < 0; }));
+	}
 	abilities = calc.ABILITIES[gen];
 
 	if (!DEFAULTS_LOADED) {
