@@ -947,6 +947,10 @@ function addSets(pokes, name) {
 
 
 function checkExeptions(poke) {
+	// forms that the rom data defines on purpose (e.g. Pikachu-Belle with its own stats) are kept as they are
+	if (typeof npoint_data != "undefined" && npoint_data && npoint_data.poks && npoint_data.poks[poke] && pokedex[poke]) {
+		return poke
+	}
 	switch (poke) {
 	case 'Aegislash':
 		poke = "Aegislash-Shield";

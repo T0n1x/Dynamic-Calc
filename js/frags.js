@@ -170,6 +170,10 @@ function toggleEncounterStatus(e) {
 
 // Returns [fragCount, frags, met location, nickname]
 function prevoData(speciesName, encounters) {
+    // species/forms missing from the evolution table (rom-specific forms) have no prevos
+    if (!evoData[speciesName] || !evoData[evoData[speciesName]["anc"]]) {
+        return [0, [], false, false]
+    }
     let ancestor = evoData[speciesName]["anc"]
 
     if (ancestor == speciesName) {
