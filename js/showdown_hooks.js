@@ -1026,6 +1026,13 @@ function loadDataSource(data) {
             if (others.length) pokedex[base].otherFormes = others
         }
     }
+    if (data["custom_abilities"] && typeof abilities != "undefined") {
+        let newAbilities = data["custom_abilities"].filter(a => !abilities.includes(a))
+        if (newAbilities.length) {
+            abilities = abilities.concat(newAbilities)
+            $("select.ability").append(getSelectOptions(newAbilities))
+        }
+    }
     if (data["custom_items"] && typeof items != "undefined") {
         let newItems = data["custom_items"].filter(it => !items.includes(it))
         if (newItems.length) {

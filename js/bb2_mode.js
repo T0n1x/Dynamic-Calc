@@ -19,6 +19,60 @@
         var data = current();
         if (!isBB2(data) || document.getElementById("bb2-mode")) return;
 
+        // Missing Pokémon sprite -> try, in order: the other extension (.gif/.png), the other sprite folders,
+        // the name without accents ("flabébé" -> "flabebe"), then the base forme ("starmie-mega" -> "starmie").
+        // Covers Gen 8-9 species without an animated .gif and rom formes without art (e.g. Legends Z-A megas).
+        var SPRITE_DIRS = ["front", "back", "newhd", "pokesprite"];
+        function spriteCandidates(prefix, dir, name, ext) {
+            var names = [], n = name, plain;
+            while (true) {
+                names.push(n);
+                plain = n.normalize ? n.normalize("NFD").replace(/[̀-ͯ]/g, "") : n;
+                if (plain !== n) names.push(plain);
+                if (n.indexOf("-") < 0) break;
+                n = n.replace(/-[^-]*$/, "");
+            }
+            // front-facing art first for the opponent and the icons, back art first for the player
+            // "bb2" holds the art added for Boundless Black 2 (e.g. Legends Z-A megas): any image there is used for every view
+            var ORDER = { front: ["front", "bb2", "newhd", "pokesprite", "back"], back: ["back", "bb2", "front", "newhd", "pokesprite"],
+                          newhd: ["newhd", "bb2", "pokesprite", "front", "back"], pokesprite: ["pokesprite", "bb2", "newhd", "front", "back"] };
+            var dirs = ORDER[dir] || [dir];
+            var out = [];
+            names.forEach(function (nm) {
+                dirs.forEach(function (d) {
+                    [ext, ext === "gif" ? "png" : "gif"].forEach(function (x) {
+                        var url = prefix + d + "/" + nm + "." + x;
+                        if (out.indexOf(url) < 0) out.push(url);
+                    });
+                });
+            });
+            return out;
+        }
+        document.addEventListener("error", function (e) {
+            var img = e.target;
+            if (!img || img.tagName !== "IMG") return;
+            var list = img.bb2Candidates;
+            if (!list) {
+                var src = img.getAttribute("src") || "";
+                var m = src.match(/^(.*\/img\/)([^\/]+)\/([^\/?#]+)\.(png|gif)(\?.*)?$/i);
+                if (!m || SPRITE_DIRS.indexOf(m[2]) < 0) return;
+                var name;
+                try { name = decodeURIComponent(m[3]); } catch (err) { name = m[3]; }
+                list = img.bb2Candidates = spriteCandidates(m[1], m[2], name, m[4].toLowerCase()).slice(1);
+                img.bb2Original = src;
+            }
+            if (!list.length) return;
+            img.bb2Setting = list.shift();
+            img.setAttribute("src", img.bb2Setting);
+        }, true);
+        // the calc reuses <img> elements: when the calc itself sets a new sprite, start a fresh search for it
+        new MutationObserver(function (muts) {
+            muts.forEach(function (mu) {
+                var img = mu.target;
+                if (img.bb2Candidates && img.getAttribute("src") !== img.bb2Setting) img.bb2Candidates = null;
+            });
+        }).observe(document.body, { attributes: true, attributeFilter: ["src"], subtree: true });
+
         var box = document.createElement("div");
         box.id = "bb2-mode";
         box.setAttribute("role", "radiogroup");

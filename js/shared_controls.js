@@ -1440,6 +1440,10 @@ $(".gen").change(function () {
 		items = items.concat(npoint_data.custom_items.filter(function (it) { return items.indexOf(it) < 0; }));
 	}
 	abilities = calc.ABILITIES[gen];
+	// rom-specific abilities (e.g. Boundless Black 2: Gen 7-9, Legends Z-A and custom ones) from the loaded data
+	if (typeof npoint_data != "undefined" && npoint_data && npoint_data.custom_abilities) {
+		abilities = abilities.concat(npoint_data.custom_abilities.filter(function (a) { return abilities.indexOf(a) < 0; }));
+	}
 
 	if (!DEFAULTS_LOADED) {
 		pokedex = calc.SPECIES[gen];
