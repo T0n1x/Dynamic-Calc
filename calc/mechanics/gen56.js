@@ -91,6 +91,7 @@ function calculateBWXY(gen, attacker, defender, move, field) {
     var isAerilate = false;
     var isPixilate = false;
     var isRefrigerate = false;
+    var isDragonize = false;
     var isNormalize = false;
     var noTypeChange = move.named('Judgment', 'Nature Power', 'Techo Blast', 'Natural Gift', 'Weather Ball');
     if (!move.isZ && !noTypeChange) {
@@ -104,10 +105,14 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         else if ((isRefrigerate = attacker.hasAbility('Refrigerate') && normal)) {
             move.type = 'Ice';
         }
+        else if ((isDragonize = attacker.hasAbility('Dragonize') && normal)) {
+            // Legends Z-A mega ability (Boundless Black 2): Normal moves become Dragon and are boosted
+            move.type = 'Dragon';
+        }
         else if ((isNormalize = attacker.hasAbility('Normalize'))) {
             move.type = 'Normal';
         }
-        if (isPixilate || isRefrigerate || isAerilate || isNormalize) {
+        if (isPixilate || isRefrigerate || isAerilate || isDragonize || isNormalize) {
             desc.attackerAbility = attacker.ability;
         }
     }
@@ -764,7 +769,7 @@ function calculateBWXY(gen, attacker, defender, move, field) {
     if (field.attackerSide.is50Buff) {
         bpMods.push(6144)
     }
-    if (isAerilate || isPixilate || isRefrigerate) {
+    if (isAerilate || isPixilate || isRefrigerate || isDragonize) {
         bpMods.push(5325);
         desc.attackerAbility = attacker.ability;
     }
