@@ -55,13 +55,26 @@
             if (!list) {
                 var src = img.getAttribute("src") || "";
                 var m = src.match(/^(.*\/img\/)([^\/]+)\/([^\/?#]+)\.(png|gif)(\?.*)?$/i);
-                if (!m || SPRITE_DIRS.indexOf(m[2]) < 0) return;
+                if (!m) return;
                 var name;
                 try { name = decodeURIComponent(m[3]); } catch (err) { name = m[3]; }
-                list = img.bb2Candidates = spriteCandidates(m[1], m[2], name, m[4].toLowerCase()).slice(1);
+                if (m[2] === "items") {
+                    // rom items without an icon: "garchompite_z" -> "garchompite"; none at all -> hide the icon
+                    list = [];
+                    if (/_[a-z]$/.test(name)) list.push(m[1] + "items/" + name.replace(/_[a-z]$/, "") + ".png");
+                    img.bb2Candidates = list;
+                    img.bb2Hide = true;
+                } else if (SPRITE_DIRS.indexOf(m[2]) >= 0) {
+                    list = img.bb2Candidates = spriteCandidates(m[1], m[2], name, m[4].toLowerCase()).slice(1);
+                } else {
+                    return;
+                }
                 img.bb2Original = src;
             }
-            if (!list.length) return;
+            if (!list.length) {
+                if (img.bb2Hide) img.style.visibility = "hidden";
+                return;
+            }
             img.bb2Setting = list.shift();
             img.setAttribute("src", img.bb2Setting);
         }, true);
@@ -69,7 +82,7 @@
         new MutationObserver(function (muts) {
             muts.forEach(function (mu) {
                 var img = mu.target;
-                if (img.bb2Candidates && img.getAttribute("src") !== img.bb2Setting) img.bb2Candidates = null;
+                if (img.bb2Candidates && img.getAttribute("src") !== img.bb2Setting) { img.bb2Candidates = null; img.bb2Hide = false; img.style.visibility = ""; }
             });
         }).observe(document.body, { attributes: true, attributeFilter: ["src"], subtree: true });
 
