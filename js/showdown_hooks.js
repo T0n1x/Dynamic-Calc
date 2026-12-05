@@ -149,7 +149,7 @@ function setOpposing(id) {
 
     // if in multi battle mode and user selects pokemon from already set partner, switch partners
     if (partner_name && id.includes(partner_name)) {
-        partner_name = $('.set-selector .select2-chosen')[1].innerHTML.split(/Lvl [-+]?\d+ /)[1]
+        partner_name = $('.set-selector .select2-chosen')[1].innerHTML.split(/Lvl [-+]?\d+ +/)[1]
         if (partner_name) {
             partner_name = partner_name.replace(/\s?\)/, "")
         }
@@ -324,11 +324,11 @@ function get_trainer_poks(trainer_name)
     var all_poks = SETDEX_BW
     var matches = []
 
-    var og_trainer_name = trainer_name.split(/Lvl [-+]?\d+ /)[1]
+    var og_trainer_name = trainer_name.split(/Lvl [-+]?\d+ +/)[1]
 
 
     if (og_trainer_name) {
-        og_trainer_name = og_trainer_name.replace(/.?\)/, "")
+        og_trainer_name = og_trainer_name.replace(/.?\)/, "").trim()
     }
 
     let sameLocation = haveSameMiddleSubstring(og_trainer_name, partner_name)
@@ -1698,7 +1698,7 @@ $(document).ready(function() {
                     partner_name = null
                     alert("Partner trainer cleared")
                 } else {
-                    partner_name = $('.set-selector .select2-chosen')[1].innerHTML.split(/Lvl [-+]?\d+ /)[1]
+                    partner_name = $('.set-selector .select2-chosen')[1].innerHTML.split(/Lvl [-+]?\d+ +/)[1]
                     if (partner_name) {
                         partner_name = partner_name.replace(/\s?\)/, "")
                     }
