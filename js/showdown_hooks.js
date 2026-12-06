@@ -937,6 +937,14 @@ function loadDataSource(data) {
             }
         }
 
+        // Boundless Black 2: move flags exactly as the rom codes them (they replace Showdown's)
+        if (jsonMove['bb2flags']) {
+            var bf = jsonMove['bb2flags']
+            MOVES_BY_ID[g][move_id].flags = {contact: bf.contact, punch: bf.punch, sound: bf.sound, bite: bf.bite, pulse: bf.pulse, slicing: bf.slicing, bullet: bf.bullet, wind: bf.wind, sheerforce: bf.sheerforce, reckless: bf.reckless}
+            moves[move]['makesContact'] = !!bf.contact; moves[move]['isPunch'] = !!bf.punch; moves[move]['isSound'] = !!bf.sound
+            moves[move]['isBite'] = !!bf.bite; moves[move]['isPulse'] = !!bf.pulse; moves[move]['isBullet'] = !!bf.bullet
+        }
+
         if (!jsonMove['multihit'] && (damageGen == 5)) {
              delete MOVES_BY_ID[g][move_id].multihit 
         }
@@ -951,6 +959,7 @@ function loadDataSource(data) {
         } else {
             // custom move
             jsonMoves[move]["flags"] = {}
+            if (jsonMoves[move]["bb2flags"]) jsonMoves[move]["flags"] = Object.assign({}, jsonMoves[move]["bb2flags"])
 
             moves[move] = jsonMoves[move]
             moves[move]["bp"] = jsonMoves[move]["basePower"]

@@ -166,3 +166,28 @@
         render();
     }
 })();
+
+// Boundless Black 2: Supreme Overlord needs how many allies have fainted (rom: x1.0 / 1.1 / 1.2 / 1.3 / 1.4 / 1.5)
+(function () {
+    function setup() {
+        if (typeof TITLE === "undefined" || String(TITLE).indexOf("Boundless Black 2") !== 0) return;
+        $(".abilityToggle").each(function () {
+            if ($(this).siblings(".bb2-overlord").length) return;
+            var sel = $('<select class="bb2-overlord calc-trigger" title="Allies fainted (Supreme Overlord)" style="display:none;margin-left:4px"></select>');
+            for (var i = 0; i <= 5; i++) sel.append($("<option>").val(i).text(i + " KO"));
+            $(this).after(sel);
+        });
+        var sync = function () {
+            $(".poke-info").each(function () {
+                var on = $(this).find(".ability").val() === "Supreme Overlord";
+                $(this).find(".bb2-overlord").toggle(on);
+                if (!on) $(this).find(".bb2-overlord").val("0");
+            });
+        };
+        $(document).on("change keyup", ".ability", sync);
+        $(document).on("change", ".set-selector", function () { setTimeout(sync, 50); });
+        sync();
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(setup, 1500); });
+    else setTimeout(setup, 1500);
+})();
