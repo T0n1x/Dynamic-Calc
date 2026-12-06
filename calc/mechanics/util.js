@@ -266,10 +266,19 @@ if (damageGen != 8 && damageGen != 7) {
     }
     exports.checkWonderRoom = checkWonderRoom;
     function checkIntimidate(gen, source, target) {
+        var BB2 = typeof TITLE !== 'undefined' && String(TITLE).indexOf('Boundless Black 2') === 0;
+        // Boundless Black 2: Inner Focus/Own Tempo/Oblivious/Scrappy do not block it (Gen 5 code); Flower Veil (Grass) and Mirror Armor do
         var blocked = target.hasAbility('Clear Body', 'White Smoke', 'Hyper Cutter', 'Full Metal Body') ||
-            (gen.num === 8 && target.hasAbility('Inner Focus', 'Own Tempo', 'Oblivious', 'Scrappy'));
+            (!BB2 && gen.num === 8 && target.hasAbility('Inner Focus', 'Own Tempo', 'Oblivious', 'Scrappy')) ||
+            (BB2 && ((target.hasAbility('Flower Veil') && target.hasType('Grass')) || target.hasAbility('Mirror Armor')));
+        if (BB2 && source.hasAbility('Intimidate') && source.abilityOn && target.hasAbility('Mirror Armor')) {
+            source.boosts.atk = Math.max(-6, source.boosts.atk - 1);
+        }
         if (source.hasAbility('Intimidate') && source.abilityOn && !blocked) {
-            if (target.hasAbility('Contrary', 'Defiant')) {
+            if (BB2 && target.hasAbility('Guard Dog')) {
+                target.boosts.atk = Math.min(6, target.boosts.atk + 1);
+            }
+            else if (target.hasAbility('Contrary', 'Defiant')) {
                 target.boosts.atk = Math.min(6, target.boosts.atk + 1);
             }
             else if (target.hasAbility('Simple')) {
@@ -768,10 +777,19 @@ function checkWonderRoom(pokemon, wonderRoomActive) {
 }
 exports.checkWonderRoom = checkWonderRoom;
 function checkIntimidate(gen, source, target) {
+    var BB2 = typeof TITLE !== 'undefined' && String(TITLE).indexOf('Boundless Black 2') === 0;
+    // Boundless Black 2: Inner Focus/Own Tempo/Oblivious/Scrappy do not block it (Gen 5 code); Flower Veil (Grass) and Mirror Armor do
     var blocked = target.hasAbility('Clear Body', 'White Smoke', 'Hyper Cutter', 'Full Metal Body') ||
-        (gen.num === 8 && target.hasAbility('Inner Focus', 'Own Tempo', 'Oblivious', 'Scrappy'));
+        (!BB2 && gen.num === 8 && target.hasAbility('Inner Focus', 'Own Tempo', 'Oblivious', 'Scrappy')) ||
+        (BB2 && ((target.hasAbility('Flower Veil') && target.hasType('Grass')) || target.hasAbility('Mirror Armor')));
+    if (BB2 && source.hasAbility('Intimidate') && source.abilityOn && target.hasAbility('Mirror Armor')) {
+        source.boosts.atk = Math.max(-6, source.boosts.atk - 1);
+    }
     if (source.hasAbility('Intimidate') && source.abilityOn && !blocked) {
-        if (target.hasAbility('Contrary', 'Defiant')) {
+        if (BB2 && target.hasAbility('Guard Dog')) {
+            target.boosts.atk = Math.min(6, target.boosts.atk + 1);
+        }
+        else if (target.hasAbility('Contrary', 'Defiant')) {
             target.boosts.atk = Math.min(6, target.boosts.atk + 1);
         }
         else if (target.hasAbility('Simple')) {

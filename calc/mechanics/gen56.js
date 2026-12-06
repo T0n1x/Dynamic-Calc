@@ -5,6 +5,17 @@ var util_1 = require("../util");
 var items_1 = require("../items");
 var result_1 = require("../result");
 var util_2 = require("./util");
+// Boundless Black 2: Protosynthesis / Quark Drive (rom: boosts the highest stat, x1.3 or x1.5 Speed)
+function bb2ParadoxOn(p, field) {
+    if (p.hasAbility('Protosynthesis')) return p.abilityOn || p.hasItem('Booster Energy') || field.hasWeather('Sun', 'Harsh Sunshine');
+    if (p.hasAbility('Quark Drive')) return p.abilityOn || p.hasItem('Booster Energy') || field.hasTerrain('Electric');
+    return false;
+}
+function bb2BoostedStat(p) {
+    var order = ['atk', 'def', 'spa', 'spd', 'spe'], best = 'atk';
+    for (var i = 1; i < order.length; i++) if (p.stats[order[i]] > p.stats[best]) best = order[i];
+    return best;
+}
 function calculateBWXY(gen, attacker, defender, move, field) {
     var _a;
     (0, util_2.checkAirLock)(attacker, field);
@@ -18,8 +29,16 @@ function calculateBWXY(gen, attacker, defender, move, field) {
     (0, util_2.checkSeedBoost)(attacker, field);
     (0, util_2.checkSeedBoost)(defender, field);
     (0, util_2.computeFinalStats)(gen, attacker, defender, field, 'def', 'spd', 'spe');
+    var BB2 = typeof TITLE !== 'undefined' && String(TITLE).indexOf('Boundless Black 2') === 0;
+    var bb2DefAbility = defender.ability; // abilities Mold Breaker cannot ignore (Shadow Shield, Prism Armor, Full Metal Body)
     (0, util_2.checkIntimidate)(gen, attacker, defender);
     (0, util_2.checkIntimidate)(gen, defender, attacker);
+    if (BB2) {
+        (0, util_2.checkIntrepidSword)(attacker);
+        (0, util_2.checkIntrepidSword)(defender);
+        (0, util_2.checkDauntlessShield)(attacker);
+        (0, util_2.checkDauntlessShield)(defender);
+    }
     (0, util_2.checkDownload)(attacker, defender, field.isWonderRoom);
     (0, util_2.checkDownload)(defender, attacker, field.isWonderRoom);
     (0, util_2.computeFinalStats)(gen, attacker, defender, field, 'atk', 'spa');
@@ -39,18 +58,29 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         return result;
     }
 
+    var bb2Contact = !!move.flags.contact && !attacker.hasAbility('Long Reach');
+    var bb2PiercingDrill = false;
     if (field.defenderSide.isProtected && !move.breaksProtect) {
-        desc.isProtected = true;
-        return result;
+        if (BB2 && bb2Contact && attacker.hasAbility('Unseen Fist')) {
+            desc.attackerAbility = attacker.ability;
+        }
+        else if (BB2 && bb2Contact && attacker.hasAbility('Piercing Drill')) {
+            bb2PiercingDrill = true;
+            desc.attackerAbility = attacker.ability;
+        }
+        else {
+            desc.isProtected = true;
+            return result;
+        }
     }
     if (attacker.hasAbility('Mold Breaker', 'Teravolt', 'Turboblaze')) {
         defender.ability = '';
         desc.attackerAbility = attacker.ability;
     }
-    var isCritical = move.isCrit && !defender.hasAbility('Battle Armor', 'Shell Armor') && move.timesUsed === 1;
+    var isCritical = (move.isCrit || (BB2 && attacker.hasAbility('Merciless') && defender.hasStatus('psn', 'tox'))) && !defender.hasAbility('Battle Armor', 'Shell Armor') && move.timesUsed === 1;
     if (move.named('Weather Ball')) {
         move.type =
-            field.hasWeather('Sun', 'Harsh Sunshine') ? 'Fire'
+            (field.hasWeather('Sun', 'Harsh Sunshine') || (BB2 && attacker.hasAbility('Mega Sol'))) ? 'Fire'
                 : field.hasWeather('Rain', 'Heavy Rain') ? 'Water'
                     : field.hasWeather('Sand') ? 'Rock'
                         : field.hasWeather('Hail') ? 'Ice'
@@ -92,6 +122,7 @@ function calculateBWXY(gen, attacker, defender, move, field) {
     var isPixilate = false;
     var isRefrigerate = false;
     var isDragonize = false;
+    var isGalvanize = false;
     var isNormalize = false;
     var noTypeChange = move.named('Judgment', 'Nature Power', 'Techo Blast', 'Natural Gift', 'Weather Ball');
     if (!move.isZ && !noTypeChange) {
@@ -109,18 +140,26 @@ function calculateBWXY(gen, attacker, defender, move, field) {
             // Legends Z-A mega ability (Boundless Black 2): Normal moves become Dragon and are boosted
             move.type = 'Dragon';
         }
+        else if ((isGalvanize = BB2 && attacker.hasAbility('Galvanize') && normal)) {
+            move.type = 'Electric';
+        }
         else if ((isNormalize = attacker.hasAbility('Normalize'))) {
             move.type = 'Normal';
         }
-        if (isPixilate || isRefrigerate || isAerilate || isDragonize || isNormalize) {
+        if (isPixilate || isRefrigerate || isAerilate || isDragonize || isGalvanize || isNormalize) {
+            desc.attackerAbility = attacker.ability;
+        }
+        // Liquid Voice: sound moves become Water type (no power boost in the rom)
+        if (BB2 && attacker.hasAbility('Liquid Voice') && move.flags.sound) {
+            move.type = 'Water';
             desc.attackerAbility = attacker.ability;
         }
     }
-    if (attacker.hasAbility('Gale Wings') && move.hasType('Flying')) {
+    if (attacker.hasAbility('Gale Wings') && move.hasType('Flying') && (!BB2 || attacker.curHP() === attacker.maxHP())) {
         move.priority = 1;
         desc.attackerAbility = attacker.ability;
     }
-    var isGhostRevealed = attacker.hasAbility('Scrappy') || field.defenderSide.isForesight;
+    var isGhostRevealed = attacker.hasAbility('Scrappy') || (BB2 && attacker.hasAbility("Mind's Eye")) || field.defenderSide.isForesight;
     var type1Effectiveness = (0, util_2.getMoveEffectiveness)(gen, move, defender.types[0], isGhostRevealed, field.isGravity);
     var type2Effectiveness = defender.types[1]
         ? (0, util_2.getMoveEffectiveness)(gen, move, defender.types[1], isGhostRevealed, field.isGravity)
@@ -179,6 +218,10 @@ function calculateBWXY(gen, attacker, defender, move, field) {
     if (typeEffectiveness === 0) {
         return result;
     }
+    if (BB2 && defender.hasAbility('Tera Shell') && defender.curHP() === defender.maxHP() && typeEffectiveness > 0.5) {
+        typeEffectiveness = 0.5;
+        desc.defenderAbility = defender.ability;
+    }
 
     if ((move.named('Sky Drop') &&
         (defender.hasType('Flying') || defender.weightkg >= 200 || field.isGravity)) ||
@@ -205,7 +248,12 @@ function calculateBWXY(gen, attacker, defender, move, field) {
             defender.hasAbility('Lightning Rod', 'Motor Drive', 'Volt Absorb')) ||
         (move.hasType('Ground') &&
             !field.isGravity && !move.named('Thousand Arrows') &&
-            !defender.hasItem('Iron Ball') && defender.hasAbility('Levitate')) || (move.flags.bullet && defender.hasAbility('Bulletproof')) || (move.flags.sound && !move.named('Clangorous Soul') && defender.hasAbility('Soundproof'))) {
+            !defender.hasItem('Iron Ball') && defender.hasAbility('Levitate')) || (move.flags.bullet && defender.hasAbility('Bulletproof')) || (move.flags.sound && !move.named('Clangorous Soul') && defender.hasAbility('Soundproof')) ||
+        (BB2 && move.hasType('Ground') && defender.hasAbility('Earth Eater')) ||
+        (BB2 && move.hasType('Fire') && defender.hasAbility('Well-Baked Body')) ||
+        (BB2 && move.flags.wind && defender.hasAbility('Wind Rider')) ||
+        (BB2 && move.hasType('Ground') && !field.isGravity && !move.named('Thousand Arrows') && !defender.hasItem('Iron Ball') && defender.hasAbility('Eelevate')) ||
+        (BB2 && move.priority > 0 && defender.hasAbility('Queenly Majesty', 'Dazzling', 'Armor Tail'))) {
         desc.defenderAbility = defender.ability;
         return result;
     }
@@ -641,6 +689,11 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         }
 
     }
+    if (BB2 && attacker.hasAbility('Battle Bond') && attacker.name.indexOf('Ash') >= 0 && move.named('Water Shuriken')) {
+        basePower = 20;
+        desc.moveBP = basePower;
+        desc.attackerAbility = attacker.ability;
+    }
     if (basePower === 0) {
         return result;
     }
@@ -665,7 +718,7 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         desc.attackerAbility = attacker.ability;
         desc.weather = field.weather;
     }
-    else if ((attacker.hasAbility('Reckless') && (move.recoil || move.hasCrashDamage)) ||
+    else if ((attacker.hasAbility('Reckless') && (BB2 ? !!move.flags.reckless : (move.recoil || move.hasCrashDamage))) ||
         (attacker.hasAbility('Iron Fist') && move.flags.punch)) {
         bpMods.push(4915);
         desc.attackerAbility = attacker.ability;
@@ -687,7 +740,8 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         bpMods.push(5120);
         desc.defenderAbility = defender.ability;
     }
-    if (attacker.hasAbility('Sheer Force') && move.secondaries) {
+    // Boundless Black 2: which moves get Sheer Force comes from the rom's own check (move data)
+    if (attacker.hasAbility('Sheer Force') && (BB2 ? (!!move.flags.sheerforce || (move.named('Nature Power') && move.secondaries)) : move.secondaries)) {
         bpMods.push(5325);
         desc.attackerAbility = attacker.ability;
     }
@@ -769,7 +823,42 @@ function calculateBWXY(gen, attacker, defender, move, field) {
     if (field.attackerSide.is50Buff) {
         bpMods.push(6144)
     }
-    if (isAerilate || isPixilate || isRefrigerate || isDragonize) {
+    if (BB2) {
+        // values and conditions read from the Boundless Black 2 battle code
+        if (isAerilate || isPixilate || isRefrigerate || isDragonize || isGalvanize) {
+            bpMods.push(4915);
+            desc.attackerAbility = attacker.ability;
+        }
+        if ((attacker.hasAbility('Mega Launcher') && move.flags.pulse) ||
+            (attacker.hasAbility('Strong Jaw') && move.flags.bite) ||
+            (attacker.hasAbility('Sharpness') && move.flags.slicing) ||
+            (attacker.hasAbility('Steely Spirit') && move.hasType('Steel'))) {
+            bpMods.push(6144);
+            desc.attackerAbility = attacker.ability;
+        }
+        if ((attacker.hasAbility('Tough Claws') && bb2Contact) ||
+            (attacker.hasAbility('Punk Rock') && move.flags.sound)) {
+            bpMods.push(5325);
+            desc.attackerAbility = attacker.ability;
+        }
+        if (attacker.hasAbility('Supreme Overlord') && attacker.alliesFainted > 0) {
+            bpMods.push([4096, 4506, 4915, 5325, 5734, 6144][Math.min(5, attacker.alliesFainted)]);
+            desc.attackerAbility = attacker.ability;
+        }
+        if (attacker.hasAbility('Electromorphosis', 'Wind Power') && attacker.abilityOn && move.hasType('Electric')) {
+            bpMods.push(8192);
+            desc.attackerAbility = attacker.ability;
+        }
+        if (field.attackerSide.isBattery && move.category === 'Special') {
+            bpMods.push(5325);
+            desc.isBattery = true;
+        }
+        if (field.attackerSide.isPowerSpot) {
+            bpMods.push(5325);
+            desc.isPowerSpot = true;
+        }
+    }
+    else if (isAerilate || isPixilate || isRefrigerate || isDragonize) {
         bpMods.push(5325);
         desc.attackerAbility = attacker.ability;
     }
@@ -907,6 +996,44 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         atMods.push(6144);
         desc.attackerItem = attacker.item;
     }
+    if (BB2) {
+        if ((attacker.hasAbility('Fire Mane') && move.hasType('Fire')) ||
+            (attacker.hasAbility('Steelworker') && move.hasType('Steel')) ||
+            (attacker.hasAbility("Dragon's Maw") && move.hasType('Dragon')) ||
+            (attacker.hasAbility('Rocky Payload') && move.hasType('Rock')) ||
+            (attacker.hasAbility('Gorilla Tactics') && move.category === 'Physical')) {
+            atMods.push(6144);
+            desc.attackerAbility = attacker.ability;
+        }
+        if (attacker.hasAbility('Transistor') && move.hasType('Electric')) {
+            atMods.push(5325);
+            desc.attackerAbility = attacker.ability;
+        }
+        if ((attacker.hasAbility('Water Bubble') && move.hasType('Water')) ||
+            (attacker.hasAbility('Stakeout') && attacker.abilityOn)) {
+            atMods.push(8192);
+            desc.attackerAbility = attacker.ability;
+        }
+        if ((attacker.hasAbility('Orichalcum Pulse') && move.category === 'Physical' && field.hasWeather('Sun', 'Harsh Sunshine')) ||
+            (attacker.hasAbility('Hadron Engine') && move.category === 'Special' && field.hasTerrain('Electric'))) {
+            atMods.push(5461);
+            desc.attackerAbility = attacker.ability;
+        }
+        if (bb2ParadoxOn(attacker, field) && bb2BoostedStat(attacker) === attackStat) {
+            atMods.push(5325);
+            desc.attackerAbility = attacker.ability;
+        }
+        if ((defender.hasAbility('Water Bubble') && move.hasType('Fire')) ||
+            (defender.hasAbility('Purifying Salt') && move.hasType('Ghost'))) {
+            atMods.push(2048);
+            desc.defenderAbility = defender.ability;
+        }
+        if ((defender.hasAbility('Tablets of Ruin') && !attacker.hasAbility('Tablets of Ruin') && move.category === 'Physical') ||
+            (defender.hasAbility('Vessel of Ruin') && !attacker.hasAbility('Vessel of Ruin') && move.category === 'Special')) {
+            atMods.push(3072);
+            desc.defenderAbility = defender.ability;
+        }
+    }
     attack = (0, util_2.OF16)(Math.max(1, (0, util_2.pokeRound)((attack * (0, util_2.chainMods)(atMods, 410, 131072)) / 4096)));
     var defense;
     var defenseStat = move.overrideDefensiveStat || move.category === 'Physical' ? 'def' : 'spd';
@@ -973,6 +1100,17 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         dfMods.push(8192);
         desc.defenderAbility = defender.ability;
     }
+    if (BB2) {
+        if (bb2ParadoxOn(defender, field) && bb2BoostedStat(defender) === defenseStat) {
+            dfMods.push(5325);
+            desc.defenderAbility = defender.ability;
+        }
+        if ((attacker.hasAbility('Sword of Ruin') && !defender.hasAbility('Sword of Ruin') && hitsPhysical) ||
+            (attacker.hasAbility('Beads of Ruin') && !defender.hasAbility('Beads of Ruin') && !hitsPhysical)) {
+            dfMods.push(3072);
+            desc.attackerAbility = attacker.ability;
+        }
+    }
     defense = (0, util_2.OF16)(Math.max(1, (0, util_2.pokeRound)((defense * (0, util_2.chainMods)(dfMods, 410, 131072)) / 4096)));
     if ((move.named('Explosion') || move.named('Self-Destruct')) && switchIn == 11) {
       defense = Math.floor(defense * 0.5);
@@ -1007,15 +1145,18 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * 3072) / 4096);
     }
     if (attacker.hasAbility('Parental Bond (Child)')) {
-        baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * 2048) / 4096);
+        // Boundless Black 2: second hit x0.25 (Gen 7+ value, read from the rom)
+        baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * (BB2 ? 1024 : 2048)) / 4096);
     }
-    if ((field.hasWeather('Sun', 'Harsh Sunshine') && move.hasType('Fire')) ||
-        (field.hasWeather('Rain', 'Heavy Rain') && move.hasType('Water'))) {
+    var bb2MegaSol = BB2 && attacker.hasAbility('Mega Sol'); // its moves always act as in harsh sunlight
+    if (((field.hasWeather('Sun', 'Harsh Sunshine') || bb2MegaSol) && move.hasType('Fire')) ||
+        (!bb2MegaSol && field.hasWeather('Rain', 'Heavy Rain') && move.hasType('Water'))) {
         baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * 6144) / 4096);
         desc.weather = field.weather;
+        if (bb2MegaSol) desc.attackerAbility = attacker.ability;
     }
-    else if ((field.hasWeather('Sun') && move.hasType('Water')) ||
-        (field.hasWeather('Rain') && move.hasType('Fire'))) {
+    else if (((field.hasWeather('Sun') || bb2MegaSol) && move.hasType('Water')) ||
+        (!bb2MegaSol && field.hasWeather('Rain') && move.hasType('Fire'))) {
         baseDamage = (0, util_2.pokeRound)((0, util_2.OF32)(baseDamage * 2048) / 4096);
         desc.weather = field.weather;
     }
@@ -1038,7 +1179,7 @@ function calculateBWXY(gen, attacker, defender, move, field) {
             stabMod = 6144;
         }
     }
-    else if (attacker.hasAbility('Protean')) {
+    else if (attacker.hasAbility('Protean') || (BB2 && attacker.hasAbility('Libero'))) {
         stabMod = 6144;
         desc.attackerAbility = attacker.ability;
     }
@@ -1115,6 +1256,28 @@ function calculateBWXY(gen, attacker, defender, move, field) {
         desc.isProtected = true;
     }
 
+    if (BB2) {
+        if (bb2DefAbility === 'Shadow Shield' && defender.curHP() === defender.maxHP() &&
+            !field.defenderSide.isSR && (!field.defenderSide.spikes || defender.hasType('Flying')) &&
+            !attacker.hasAbility('Parental Bond (Child)')) {
+            finalMods.push(2048);
+            desc.defenderAbility = bb2DefAbility;
+        }
+        if (bb2DefAbility === 'Prism Armor' && typeEffectiveness > 1) {
+            finalMods.push(3072);
+            desc.defenderAbility = bb2DefAbility;
+        }
+        if (attacker.hasAbility('Neuroforce') && typeEffectiveness > 1) {
+            finalMods.push(5120);
+            desc.attackerAbility = attacker.ability;
+        }
+        if ((defender.hasAbility('Ice Scales') && move.category === 'Special') ||
+            (defender.hasAbility('Punk Rock') && move.flags.sound) ||
+            (defender.hasAbility('Aura Guard') && bb2Contact)) {
+            finalMods.push(2048);
+            desc.defenderAbility = defender.ability;
+        }
+    }
     var finalMod = (0, util_2.chainMods)(finalMods, 41, 131072);
     var childDamage;
     if (attacker.hasAbility('Parental Bond') && move.hits === 1 && !isSpread) {
@@ -1128,6 +1291,10 @@ function calculateBWXY(gen, attacker, defender, move, field) {
     for (var i = 0; i < 16; i++) {
         damage[i] =
             (0, util_2.getFinalDamage)(baseDamage, i, typeEffectiveness, applyBurn, stabMod, finalMod);
+    }
+    if (bb2PiercingDrill) {
+        // rom: damage through Protect x0.25 on the final damage, minimum 1
+        damage = damage.map(function (d) { return Math.max(1, (0, util_2.pokeRound)((d * 1024) / 4096)); });
     }
     if (move.dropsStats && (move.timesUsed || 0) > 1) {
         var simpleMultiplier = attacker.hasAbility('Simple') ? 2 : 1;
