@@ -49,6 +49,7 @@ var Pokemon = (function () {
         this.gender = options.gender || this.species.gender || 'M';
         this.ability = options.ability || ((_b = this.species.abilities) === null || _b === void 0 ? void 0 : _b[0]) || undefined;
         this.abilityOn = !!options.abilityOn;
+        this.alliesFainted = options.alliesFainted || 0;
         this.item = options.item;
         this.nature = options.nature || 'Serious';
         this.ivs = Pokemon.withDefault(gen, options.ivs, 31);
@@ -152,6 +153,7 @@ var Pokemon = (function () {
             level: this.level,
             ability: this.ability,
             abilityOn: this.abilityOn,
+            alliesFainted: this.alliesFainted,
             isDynamaxed: this.isDynamaxed,
             item: this.item,
             gender: this.gender,
